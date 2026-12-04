@@ -225,9 +225,16 @@ const blank = () => ({ type: 'mc', q: '', time: '', img: '', opts: ['', '', '', 
 
 async function host() {
   const net = await getNet(); if (!net) return noNet();
-  let Q; try { Q = JSON.parse(localStorage.getItem('jcaq-questions')); } catch { }
+  const DECK = 'decks/main';
+  const fix = v => (Array.isArray(v) ? v : Object.values(v || {})).filter(Boolean).map(q => ({ ...blank(), ...q, opts: [0, 1, 2, 3].map(i => (q.opts || [])[i] ?? '') }));
+  let Q = null, lastSent = '';
+  try { const v = await net.get(DECK); if (v) Q = fix(v); } catch { }
+  if (!Q) { try { Q = JSON.parse(localStorage.getItem('jcaq-questions')); } catch { } }
   if (!Array.isArray(Q)) Q = SAMPLE.map(q => ({ ...q, opts: [...q.opts] }));
-  const saveQ = () => { try { localStorage.setItem('jcaq-questions', JSON.stringify(Q)); } catch { toast('Storage full: use smaller or fewer images'); } };
+  let pushT;
+  const saveQ = () => { try { localStorage.setItem('jcaq-questions', JSON.stringify(Q)); } catch { } clearTimeout(pushT); pushT = setTimeout(() => { lastSent = JSON.stringify(Q); net.set(DECK, Q).catch(() => toast('Could not save to the cloud')); }, 600); };
+  if (!(await net.get(DECK).catch(() => null))) saveQ();
+  setTimeout(() => net.on(DECK, v => { if (!v) return; const nq = fix(v), js = JSON.stringify(nq); if (js === lastSent || js === JSON.stringify(Q)) return; Q = nq; lastSent = js; try { localStorage.setItem('jcaq-questions', js); } catch { } if (phase === 'edit' && !(document.activeElement && document.activeElement.closest('#form'))) render(); }), 0);
   let code = null, players = {}, allAns = {}, qres = {}, judged = {}, qi = -1, phase = 'edit', sel = 0, timer = null, left = 0, unAns = null, unPl = null;
   const limitOf = i => +Q[i].time || DEF_TIME[Q[i].type] || 20;
   const saveSess = () => { try { localStorage.setItem('jcaq-host', JSON.stringify({ code, qi, qres, judged, allAns })); } catch { } };
