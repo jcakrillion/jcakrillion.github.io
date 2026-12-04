@@ -17,7 +17,7 @@ const DEF_TIME = { mc: 20, type: 30, krill: 30 };
 const norm = s => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/uu/g, 'u').replace(/(.)(station|eki|駅|prefecture)$/, '$1');
 function lev(a, b) { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
 const lines = t => String(t || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
-const parseKrill = t => lines(t).map(l => { const p = l.split('|').map(s => s.trim()); const names = [p[0], ...(p[2] || '').split(',')].map(s => s.trim()).filter(Boolean); return { name: p[0], tier: Math.min(5, Math.max(1, parseInt(p[1]) || 1)), keys: names.map(norm).filter(Boolean) }; });
+const parseKrill = t => lines(t).map(l => { const p = l.split('|').map(s => s.trim()); const names = [p[0], ...(p[2] || '').split(',')].map(s => s.trim()).filter(Boolean); const no = /^x$/i.test(p[1] || ''); return { name: p[0], tier: no ? 0 : Math.min(5, Math.max(1, parseInt(p[1]) || 1)), msg: no ? (p[3] || 'Not this one!') : '', keys: names.map(norm).filter(Boolean) }; });
 const parseType = t => lines(t).map(l => ({ name: l, tier: 1, keys: [norm(l)] }));
 function matchX(typed, list) {
   const k = norm(typed); if (!k) return null;
@@ -148,6 +148,7 @@ async function play(code0) {
           if (!kl) return send(v, v);
           const m = matchX(v, kl);
           if (!m) { hint.innerHTML = `<span class="err">"${esc(v)}" isn't on the list. Try another!</span>`; inp.select(); return; }
+          if (!m.a.tier) { hint.innerHTML = `<span class="err">${esc(m.a.msg)} Try another!</span>`; inp.select(); return; }
           if (m.exact) return send(m.a.name, m.a.name);
           ask(m.a.name);
         };
@@ -267,7 +268,7 @@ async function host() {
     let body = '';
     if (q.type === 'mc') body = `<div class="stack"><span>Options <small class="mut">(pick the correct one; leave extras blank for 2–3 options)</small></span>${[0, 1, 2, 3].map(i => `<div class="optrow"><input type="radio" name="corr" data-f="correct" value="${i}" ${q.correct === i ? 'checked' : ''} aria-label="Correct answer ${i + 1}"><span class="sw" style="background:${COLORS[i][0]}">${COLORS[i][1]}</span><input data-f="opt" data-i="${i}" value="${esc(q.opts[i])}" maxlength="75" placeholder="Option ${i + 1}"></div>`).join('')}</div>`;
     else if (q.type === 'type') body = `<label>Accepted answers <small class="mut">one per line; small typos are forgiven</small><textarea class="code" data-f="ans" rows="5" placeholder="8\nReiwa 8">${esc(q.ans)}</textarea></label>`;
-    else body = `<label>Accepted answers <small class="mut">one per line: <b>Answer | rarity 1–5 | other spellings</b>. Rarity 1 = ${TIERS[1].p} pts … 5 = ${TIERS[5].p} pts. Answers not on the list can be accepted live.</small><textarea class="code" data-f="ans" rows="12" placeholder="Shinjuku | 1\nUguisudani | 5\nTakadanobaba | 2 | baba">${esc(q.ans)}</textarea></label>`;
+    else body = `<label>Accepted answers <small class="mut">one per line: <b>Answer | rarity 1–5 | other spellings</b>. Rarity 1 = ${TIERS[1].p} pts … 5 = ${TIERS[5].p} pts. To show a message for a famous wrong answer, use x as the rarity: <b>Shohei Ohtani | x | Ohtani | Too bad, he wasn't there!</b></small><textarea class="code" data-f="ans" rows="12" placeholder="Shinjuku | 1\nUguisudani | 5\nTakadanobaba | 2 | baba">${esc(q.ans)}</textarea></label>`;
     return `<label>Question type<select data-f="type">${Object.entries(TYPES).filter(([k]) => k !== 'type' || q.type === 'type').map(([k, v]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Question ${sel + 1}<textarea data-f="q" rows="2" style="font-size:20px">${esc(q.q)}</textarea></label>
       <div class="row" style="align-items:flex-start;gap:24px"><div class="stack" style="gap:6px"><span>Image <small class="mut">(big screen only)</small></span>${q.img ? `<img class="prev" src="${esc(q.img)}" alt="">` : '<span class="mut">No image</span>'}<div class="row"><button data-act="img">${q.img ? 'Replace' : 'Upload'}</button>${q.img ? '<button data-act="rmimg">Remove</button>' : ''}</div></div>
