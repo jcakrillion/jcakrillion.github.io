@@ -10,11 +10,11 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 
 const TIERS = [{ n: 'Not accepted', p: 0, c: '#64748b' }, { n: 'Surface', p: 200, c: '#9be7ff' }, { n: 'Sunlight', p: 400, c: '#38bdf8' }, { n: 'Twilight', p: 600, c: '#818cf8' }, { n: 'Midnight', p: 800, c: '#c084fc' }, { n: 'One in a krillion', p: 1000, c: '#ffd166' }];
 const COLORS = [['#e21b3c', '▲'], ['#1368ce', '◆'], ['#d89e00', '●'], ['#26890c', '■']];
-const TYPES = { mc: 'Multiple choice', type: 'Type the answer', krill: 'Krillion (rarest answer wins)' };
+const TYPES = { mc: 'Kahoot (multiple choice)', krill: 'Krillion (rarest answer wins)', type: 'Type the answer (old)' };
 const DEF_TIME = { mc: 20, type: 30, krill: 30 };
 
 /* ---------- answer matching ---------- */
-const norm = s => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/uu/g, 'u');
+const norm = s => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/uu/g, 'u').replace(/(.)(station|eki|駅|prefecture)$/, '$1');
 function lev(a, b) { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
 const lines = t => String(t || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
 const parseKrill = t => lines(t).map(l => { const p = l.split('|').map(s => s.trim()); const names = [p[0], ...(p[2] || '').split(',')].map(s => s.trim()).filter(Boolean); return { name: p[0], tier: Math.min(5, Math.max(1, parseInt(p[1]) || 1)), keys: names.map(norm).filter(Boolean) }; });
@@ -107,6 +107,7 @@ async function play(code0) {
       net.on(`rooms/${code}/players/${pid}`, v => { if (v) seen = true; else if (seen) { unsubs.forEach(u => u()); joinView('You were removed from the room.'); } })
     ];
   }
+  const standing = () => !me?.rank ? '' : me.rank === 1 ? `<div class="stand">You're in <b>1st place!</b></div>` : `<div class="stand">You're <b>#${me.rank}</b> · ${(me.gap || 0).toLocaleString()} pts behind ${esc(me.ahead)}</div>`;
   function render() {
     if (!joined) return; clearInterval(tick);
     const sc = me?.score || 0;
@@ -126,10 +127,10 @@ async function play(code0) {
       }
     } else if (st.phase === 'results') {
       const L = me?.last;
-      if (!L || L.qi !== st.qi) body = `<div class="res no"><div class="big">0</div><div>No answer this time</div></div>`;
+      if (!L || L.qi !== st.qi) body = `<div class="res no"><div class="big">0</div><div>No answer this time</div>${standing()}</div>`;
       else if (L.pending) body = `<div class="msg"><b>The host is judging your answer…</b><br>${esc(L.raw)}</div>`;
-      else body = `<div class="res ${L.pts > 0 ? 'ok' : 'no'}"><div class="big">${L.pts > 0 ? '+' + L.pts : '0'}</div><div>${esc(L.label)}</div>${st.type !== 'mc' && L.raw ? `<div>You said: ${esc(L.raw)}</div>` : ''}</div>`;
-    } else if (st.phase === 'scores') body = `<div class="msg">You're in place<b>#${me?.rank || '–'}</b>${sc.toLocaleString()} points</div>`;
+      else body = `<div class="res ${L.pts > 0 ? 'ok' : 'no'}"><div class="big">${L.pts > 0 ? '+' + L.pts : '0'}</div><div>${esc(L.label)}</div>${st.type !== 'mc' && L.raw ? `<div>You said: ${esc(L.raw)}</div>` : ''}${standing()}</div>`;
+    } else if (st.phase === 'scores') body = `<div class="msg">You're in place<b>#${me?.rank || '–'}</b>${sc.toLocaleString()} points${me?.rank > 1 ? `<br><span class="mut">${(me.gap || 0).toLocaleString()} pts behind ${esc(me.ahead)}</span>` : ''}</div>`;
     else if (st.phase === 'final') { const r = me?.rank; body = `<div class="res final"><div class="big">#${r || '–'}</div><div>${r === 1 ? 'You won!' : r && r <= 3 ? 'You made the podium!' : 'Thanks for playing!'}</div><div>${sc.toLocaleString()} points</div></div>`; }
     app.innerHTML = `<main class="ph"><header class="phh"><span>${esc(name)}</span><span>${sc.toLocaleString()} pts</span></header>${body}</main>`;
     if (st?.phase === 'question' && answered[st.qi] == null) {
@@ -260,7 +261,7 @@ async function host() {
     if (q.type === 'mc') body = `<div class="stack"><span>Options <small class="mut">(pick the correct one; leave extras blank for 2–3 options)</small></span>${[0, 1, 2, 3].map(i => `<div class="optrow"><input type="radio" name="corr" data-f="correct" value="${i}" ${q.correct === i ? 'checked' : ''} aria-label="Correct answer ${i + 1}"><span class="sw" style="background:${COLORS[i][0]}">${COLORS[i][1]}</span><input data-f="opt" data-i="${i}" value="${esc(q.opts[i])}" maxlength="75" placeholder="Option ${i + 1}"></div>`).join('')}</div>`;
     else if (q.type === 'type') body = `<label>Accepted answers <small class="mut">one per line; small typos are forgiven</small><textarea class="code" data-f="ans" rows="5" placeholder="8\nReiwa 8">${esc(q.ans)}</textarea></label>`;
     else body = `<label>Accepted answers <small class="mut">one per line: <b>Answer | rarity 1–5 | other spellings</b>. Rarity 1 = ${TIERS[1].p} pts … 5 = ${TIERS[5].p} pts. Answers not on the list can be accepted live.</small><textarea class="code" data-f="ans" rows="12" placeholder="Shinjuku | 1\nUguisudani | 5\nTakadanobaba | 2 | baba">${esc(q.ans)}</textarea></label>`;
-    return `<label>Question type<select data-f="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    return `<label>Question type<select data-f="type">${Object.entries(TYPES).filter(([k]) => k !== 'type' || q.type === 'type').map(([k, v]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Question ${sel + 1}<textarea data-f="q" rows="2" style="font-size:20px">${esc(q.q)}</textarea></label>
       <div class="row" style="align-items:flex-start;gap:24px"><div class="stack" style="gap:6px"><span>Image <small class="mut">(big screen only)</small></span>${q.img ? `<img class="prev" src="${esc(q.img)}" alt="">` : '<span class="mut">No image</span>'}<div class="row"><button data-act="img">${q.img ? 'Replace' : 'Upload'}</button>${q.img ? '<button data-act="rmimg">Remove</button>' : ''}</div></div>
       <label style="width:170px">Time (seconds)<input type="number" min="5" max="240" data-f="time" value="${esc(q.time)}" placeholder="${DEF_TIME[q.type]} (default)"></label></div>
@@ -290,7 +291,7 @@ async function host() {
   async function setState(ph) {
     const q = Q[qi] || {};
     const opts = {}; if (q.type === 'mc') (q.opts || []).forEach((o, i) => { if (o?.trim()) opts[i] = o.trim(); });
-    await net.set(`rooms/${code}/state`, { phase: ph, qi: Math.max(qi, 0), n: Q.length, type: q.type || 'mc', text: q.q || '', opts: Object.keys(opts).length ? opts : null, ans: q.type === 'krill' ? (q.ans || '') : null, limit: qi >= 0 ? limitOf(qi) : 20 });
+    await net.set(`rooms/${code}/state`, { phase: ph, qi: Math.max(qi, 0), n: Q.length, type: q.type || 'mc', text: q.q || '', opts: Object.keys(opts).length ? opts : null, ans: q.type === 'krill' && ph === 'question' ? (q.ans || '') : null, limit: qi >= 0 ? limitOf(qi) : 20 });
   }
   async function startQ(i) {
     qi = i; allAns[i] = {}; phase = 'question'; left = limitOf(i);
@@ -319,7 +320,7 @@ async function host() {
     const ids = Object.keys(players), tot = {};
     for (const p of ids) tot[p] = Object.values(qres).reduce((s, r) => s + (r?.[p]?.pts || 0), 0);
     const sorted = ids.slice().sort((a, b) => tot[b] - tot[a]), out = {};
-    sorted.forEach((p, k) => { const rank = k && tot[p] === tot[sorted[k - 1]] ? out[sorted[k - 1]].rank : k + 1; const L = qres[qi]?.[p]; out[p] = { score: tot[p], rank, last: L ? { qi: L.qi, pts: L.pts, ok: L.ok, label: L.label, raw: L.raw, pending: L.pending } : { qi, pts: 0, ok: false, label: 'No answer', raw: '', pending: false } }; });
+    sorted.forEach((p, k) => { const rank = k && tot[p] === tot[sorted[k - 1]] ? out[sorted[k - 1]].rank : k + 1; const L = qres[qi]?.[p]; let j = k - 1; while (j >= 0 && tot[sorted[j]] === tot[p]) j--; const up = j >= 0 ? sorted[j] : null; out[p] = { score: tot[p], rank, gap: up ? tot[up] - tot[p] : 0, ahead: up ? (players[up]?.name || '') : '', last: L ? { qi: L.qi, pts: L.pts, ok: L.ok, label: L.label, raw: L.raw, pending: L.pending } : { qi, pts: 0, ok: false, label: 'No answer', raw: '', pending: false } }; });
     if (sorted.length) await net.update(`rooms/${code}/scores`, out);
     saveSess(); return { tot, sorted };
   }
