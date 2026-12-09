@@ -1,7 +1,7 @@
 import { FIREBASE_CONFIG } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-document.head.insertAdjacentHTML('beforeend', '<style id="qv-css">.hs:has(.qv){height:100vh;overflow:hidden}.hs:has(.qv) .hmain{min-height:0;padding:16px clamp(16px,2.5vw,36px);gap:0}.qv{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.qhead{display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:var(--ink);border-radius:10px;padding:14px 20px}.qv.big .qhead{flex:1;min-height:0;align-items:center;background:none;border:0;padding:0}.qv.big .qhead .tmr{align-self:flex-start}.qv.big .qhead .qq{flex:1;font-size:clamp(26px,min(3.8vw,6vh),60px);line-height:1.12;padding-right:104px}.qv.big>p.qq{font-size:clamp(18px,2vw,28px)!important;text-align:center;margin:0 0 2vh}.qhead .qq{flex:1;font-size:clamp(24px,3vw,46px)}.qhead .tmr{width:84px;height:84px;font-size:38px}.qimgwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.qimgwrap img{max-height:100%;max-width:100%;object-fit:contain;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.5)}.qv .tiles{flex:none}.qv .tile{min-height:clamp(56px,9vh,96px);padding:10px 20px;font-size:clamp(20px,2.2vw,34px)}.qv>p.qq{flex:none}.ph:has(.opts){height:100vh;height:100dvh;min-height:0;overflow:hidden}.pq:has(.opts){min-height:0;padding:12px}.pq .opts{flex:1;min-height:0!important;grid-template-rows:1fr 1fr}.pq .opt{min-height:0;font-size:clamp(16px,4.5vw,22px)}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style id="qv-css">.hs:has(.qv){height:100vh;overflow:hidden}.hs:has(.qv) .hmain{min-height:0;padding:16px clamp(16px,2.5vw,36px);gap:0}.qv{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.qhead{display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:var(--ink);border-radius:10px;padding:14px 20px}.qv.big .qhead{flex:1;min-height:0;align-items:center;background:none;border:0;padding:0}.qv.big .qhead .tmr{align-self:flex-start}.qv.big .qhead .qq{flex:1;font-size:clamp(26px,min(3.8vw,6vh),60px);line-height:1.12;padding-right:104px}.qv.big>p.qq{font-size:clamp(18px,2vw,28px)!important;text-align:center;margin:0 0 2vh}.qhead .qq{flex:1;font-size:clamp(24px,3vw,46px)}.qhead .tmr{width:84px;height:84px;font-size:38px}.qimgwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.qimgwrap img{max-height:100%;max-width:100%;object-fit:contain;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.5)}.qv .tiles{flex:none}.qv .tile{min-height:clamp(56px,9vh,96px);padding:10px 20px;font-size:clamp(20px,2.2vw,34px)}.qv>p.qq{flex:none}.ph:has(.opts){height:100vh;height:100dvh;min-height:0;overflow:hidden}.pq:has(.opts){min-height:0;padding:12px}.pq .opts{flex:1;min-height:0!important;grid-template-rows:1fr 1fr}.pq .opt{min-height:0;border-radius:6px}.pq .opt span{font-size:min(30vw,17vh);line-height:1}.ph:has(.opts) .pmeta{font-size:14px}</style>');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = new URLSearchParams(location.search);
 const LOCAL = qs.has('local');
@@ -123,7 +123,7 @@ async function play(code0) {
         const opts = st.opts || {};
         body = `<div class="pq"><div class="pmeta"><span>Question ${qi + 1} of ${st.n}</span><span id="pt"></span></div>${st.type === 'mc' ? '' : `<p class="ptext">${esc(st.text)}</p>`}` +
           (st.type === 'mc'
-            ? `<div class="opts">${[0, 1, 2, 3].filter(i => opts[i] != null).map(i => `<button class="opt" data-i="${i}" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${esc(opts[i])}</button>`).join('')}</div>`
+            ? `<div class="opts">${[0, 1, 2, 3].filter(i => opts[i] != null).map(i => `<button class="opt" data-i="${i}" style="background:${COLORS[i][0]}" aria-label="${esc(opts[i])}"><span>${COLORS[i][1]}</span></button>`).join('')}</div>`
             : `<form id="pf" class="stack"><input id="pa" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${st.type === 'krill' ? 'The rarer the better…' : 'Type your answer'}" aria-label="Your answer"><button class="go">Submit</button><div id="ph" class="hint"></div></form>`) + `</div>`;
       }
     } else if (st.phase === 'results') {
@@ -137,7 +137,7 @@ async function play(code0) {
     if (st?.phase === 'question' && answered[st.qi] == null) {
       const qi = st.qi, lim = st.limit || 20;
       const send = (a, label) => { answered[qi] = label; net.set(`rooms/${code}/answers/${qi}/${pid}`, { a, ms: Date.now() - shown[qi] }); render(); };
-      app.querySelectorAll('.opt').forEach(b => b.onclick = () => { const i = +b.dataset.i; send(i, COLORS[i][1] + ' ' + st.opts[i]); });
+      app.querySelectorAll('.opt').forEach(b => b.onclick = () => { const i = +b.dataset.i; send(i, COLORS[i][1]); });
       const f = $('#pf');
       if (f) {
         const inp = $('#pa'), hint = $('#ph'); inp.focus();
