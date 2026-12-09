@@ -3,6 +3,10 @@ import { FIREBASE_CONFIG } from './config.js';
 const $ = (s, r = document) => r.querySelector(s);
 document.head.insertAdjacentHTML('beforeend', '<style id="qv-css">.hs:has(.qv){height:100vh;overflow:hidden}.hs:has(.qv) .hmain{min-height:0;padding:16px clamp(16px,2.5vw,36px);gap:0}.qv{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.qhead{display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:var(--ink);border-radius:10px;padding:14px 20px}.qv.big .qhead{flex:1;min-height:0;align-items:center;background:none;border:0;padding:0}.qv.big .qhead .tmr{align-self:flex-start}.qv.big .qhead .qq{flex:1;font-size:clamp(26px,min(3.8vw,6vh),60px);line-height:1.12;padding-right:104px}.qv.big>p.qq{font-size:clamp(18px,2vw,28px)!important;text-align:center;margin:0 0 2vh}.qhead .qq{flex:1;font-size:clamp(24px,3vw,46px)}.qhead .tmr{width:84px;height:84px;font-size:38px}.qimgwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.qimgwrap img{max-height:100%;max-width:100%;object-fit:contain;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.5)}.qv .tiles{flex:none}.qv .tile{min-height:clamp(56px,9vh,96px);padding:10px 20px;font-size:clamp(20px,2.2vw,34px)}.qv>p.qq{flex:none}.ph:has(.opts){height:100vh;height:100dvh;min-height:0;overflow:hidden}.pq:has(.opts){min-height:0;padding:12px}.pq .opts{flex:1;min-height:0!important;grid-template-rows:1fr 1fr}.pq .opt{min-height:0;border-radius:6px}.pq .opt span{font-size:min(30vw,17vh);line-height:1}.ph:has(.opts) .pmeta{font-size:14px}</style>');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><style>.tile .katex,.qq .katex{font-size:1.15em}.tile .katex-display{margin:0}</style>');
+{ const ks = document.createElement('script'); ks.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'; document.head.appendChild(ks); }
+const tex = s => String(s ?? '').split(/(\$[^$]+\$)/).map(p => /^\$[^$]+\$$/.test(p) && window.katex ? (() => { try { return katex.renderToString(p.slice(1, -1), { throwOnError: false, displayMode: false }); } catch { return esc(p); } })() : esc(p)).join('');
+const plain = s => /\$/.test(s || '') ? null : s;
 const qs = new URLSearchParams(location.search);
 const LOCAL = qs.has('local');
 const app = $('#app');
@@ -267,7 +271,7 @@ async function host() {
     const q = Q[sel];
     if (!q) return `<p>No questions yet.</p><div class="row"><button class="pri" data-act="new">+ New question</button><button data-act="samples">Add samples</button></div>`;
     let body = '';
-    if (q.type === 'mc') body = `<div class="stack"><span>Options <small class="mut">(pick the correct one; leave extras blank for 2–3 options)</small></span>${[0, 1, 2, 3].map(i => `<div class="optrow"><input type="radio" name="corr" data-f="correct" value="${i}" ${q.correct === i ? 'checked' : ''} aria-label="Correct answer ${i + 1}"><span class="sw" style="background:${COLORS[i][0]}">${COLORS[i][1]}</span><input data-f="opt" data-i="${i}" value="${esc(q.opts[i])}" maxlength="75" placeholder="Option ${i + 1}"></div>`).join('')}</div>`;
+    if (q.type === 'mc') body = `<div class="stack"><span>Options <small class="mut">(pick the correct one; leave extras blank for 2–3 options)</small></span>${[0, 1, 2, 3].map(i => `<div class="optrow"><input type="radio" name="corr" data-f="correct" value="${i}" ${q.correct === i ? 'checked' : ''} aria-label="Correct answer ${i + 1}"><span class="sw" style="background:${COLORS[i][0]}">${COLORS[i][1]}</span><input data-f="opt" data-i="${i}" value="${esc(q.opts[i])}" maxlength="240" placeholder="Option ${i + 1}"></div>`).join('')}</div>`;
     else if (q.type === 'type') body = `<label>Accepted answers <small class="mut">one per line; small typos are forgiven</small><textarea class="code" data-f="ans" rows="5" placeholder="8\nReiwa 8">${esc(q.ans)}</textarea></label>`;
     else body = `<label>Accepted answers <small class="mut">one per line: <b>Answer | rarity 1–5 | other spellings</b>. Rarity 1 = ${TIERS[1].p} pts … 5 = ${TIERS[5].p} pts. To show a message for a famous wrong answer, use x as the rarity: <b>Shohei Ohtani | x | Ohtani | Too bad, he wasn't there!</b></small><textarea class="code" data-f="ans" rows="12" placeholder="Shinjuku | 1\nUguisudani | 5\nTakadanobaba | 2 | baba">${esc(q.ans)}</textarea></label>`;
     return `<label>Question type<select data-f="type">${Object.entries(TYPES).filter(([k]) => k !== 'type' || q.type === 'type').map(([k, v]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -292,7 +296,7 @@ async function host() {
     const q = Q[qi], n = Object.keys(allAns[qi] || {}).length;
     shell(`Question ${qi + 1} of ${Q.length}`, `<div class="qv${q.img ? '' : ' big'}"><div class="qhead"><div class="tmr" id="tmr">${Math.ceil(left)}</div><h2 class="qq">${esc(q.q)}</h2></div>
       ${q.img ? `<div class="qimgwrap"><img src="${esc(q.img)}" alt=""></div>` : ''}
-      ${q.type === 'mc' ? `<div class="tiles">${[0, 1, 2, 3].filter(i => q.opts[i]?.trim()).map(i => `<div class="tile" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${esc(q.opts[i])}</div>`).join('')}</div>` : `<p class="qq" style="font-size:28px;color:var(--mut)">${q.type === 'krill' ? 'Type the rarest correct answer you can think of on your phone!' : 'Type your answer on your phone'}</p>`}</div>`,
+      ${q.type === 'mc' ? `<div class="tiles">${[0, 1, 2, 3].filter(i => q.opts[i]?.trim()).map(i => `<div class="tile" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${tex(q.opts[i])}</div>`).join('')}</div>` : `<p class="qq" style="font-size:28px;color:var(--mut)">${q.type === 'krill' ? 'Type the rarest correct answer you can think of on your phone!' : 'Type your answer on your phone'}</p>`}</div>`,
       `<span style="font-size:22px" id="cnt">${n} / ${Object.keys(players).length} answered</span><span class="sp"></span><button data-act="plus">+10 s</button><button class="pri" data-act="endq" data-primary>End question ▶</button>`);
   }
   const updQ = () => { const t = $('#tmr'); if (t) { t.textContent = Math.ceil(left); t.classList.toggle('low', left <= 5); } const c = $('#cnt'); if (c) c.textContent = `${Object.keys(allAns[qi] || {}).length} / ${Object.keys(players).length} answered`; };
@@ -315,7 +319,7 @@ async function host() {
     const q = Q[i], lim = limitOf(i), r = {}, A = allAns[i] || {};
     const kl = q.type === 'krill' ? parseKrill(q.ans) : q.type === 'type' ? parseType(q.ans) : null;
     for (const [p, a] of Object.entries(A)) {
-      if (q.type === 'mc') { const ok = +a.a === +q.correct; r[p] = { qi: i, pts: ok ? speedPts(a.ms, lim) : 0, ok, label: ok ? 'Correct!' : 'Wrong. It was ' + q.opts[q.correct], raw: q.opts[+a.a] || '', pending: false, key: String(a.a) }; }
+      if (q.type === 'mc') { const ok = +a.a === +q.correct; r[p] = { qi: i, pts: ok ? speedPts(a.ms, lim) : 0, ok, label: ok ? 'Correct!' : 'Wrong. It was ' + (plain(q.opts[q.correct]) ?? COLORS[q.correct][1]), raw: q.opts[+a.a] || '', pending: false, key: String(a.a) }; }
       else if (q.type === 'type') { const ok = !!match(a.a, kl); r[p] = { qi: i, pts: ok ? speedPts(a.ms, lim) : 0, ok, label: ok ? 'Correct!' : 'Not quite. It was ' + (kl[0]?.name || ''), raw: String(a.a), pending: false, key: norm(a.a) }; }
       else {
         const m = match(a.a, kl), key = m ? 'L:' + norm(m.name) : norm(a.a), j = judged[i]?.[key];
@@ -348,7 +352,7 @@ async function host() {
       const cnt = [0, 1, 2, 3].map(i => R.filter(x => x.key === String(i)).length), mx = Math.max(1, ...cnt);
       const shown = [0, 1, 2, 3].filter(i => q.opts[i]?.trim());
       main += `<div class="bars" style="grid-template-columns:repeat(${shown.length},minmax(0,1fr))">${shown.map(i => `<div class="bcol"><span style="text-align:center;font-size:28px">${cnt[i]}</span><div class="bfill" style="height:${cnt[i] / mx * 82}%;background:${COLORS[i][0]};opacity:${i === q.correct ? 1 : .45}"></div></div>`).join('')}</div>
-        <div class="tiles">${shown.map(i => `<div class="tile ${i === q.correct ? '' : 'dim'}" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${esc(q.opts[i])}${i === q.correct ? '<span class="n">✓</span>' : ''}</div>`).join('')}</div>`;
+        <div class="tiles">${shown.map(i => `<div class="tile ${i === q.correct ? '' : 'dim'}" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${tex(q.opts[i])}${i === q.correct ? '<span class="n">✓</span>' : ''}</div>`).join('')}</div>`;
     } else if (q.type === 'type') {
       const ok = R.filter(x => x.ok).length, wrong = {}; R.filter(x => !x.ok).forEach(x => wrong[x.raw] = (wrong[x.raw] || 0) + 1);
       main += `<div class="code" style="text-align:center;font-size:clamp(48px,7vw,96px)">${esc(parseType(q.ans)[0]?.name || '')}</div><p class="qq" style="font-size:28px">${ok} of ${total} got it</p>
