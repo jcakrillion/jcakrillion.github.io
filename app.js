@@ -1,7 +1,7 @@
 import { FIREBASE_CONFIG } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-document.head.insertAdjacentHTML('beforeend', '<style id="qv-css">.hs:has(.qv){height:100vh;overflow:hidden}.hs:has(.qv) .hmain{min-height:0;padding:16px clamp(16px,2.5vw,36px);gap:0}.qv{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.qhead{display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.92);color:#16202e;border-radius:8px;padding:14px 20px}.qhead .qq{flex:1;font-size:clamp(24px,3vw,46px)}.qhead .tmr{width:84px;height:84px;font-size:38px}.qimgwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.qimgwrap img{max-height:100%;max-width:100%;object-fit:contain;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.5)}.qv .tiles{flex:none}.qv .tile{min-height:clamp(56px,9vh,96px);padding:10px 20px;font-size:clamp(20px,2.2vw,34px)}.qv>p.qq{flex:none}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style id="qv-css">.hs:has(.qv){height:100vh;overflow:hidden}.hs:has(.qv) .hmain{min-height:0;padding:16px clamp(16px,2.5vw,36px);gap:0}.qv{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.qhead{display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:var(--ink);border-radius:10px;padding:14px 20px}.qv.big .qhead{flex:1;min-height:0;flex-direction:column;justify-content:center;gap:2.5vh;background:none;border:0}.qv.big .qhead .qq{flex:none;font-size:clamp(30px,min(5.2vw,7.5vh),92px);line-height:1.08;max-width:24ch}.qv.big .tmr{width:min(120px,14vh);height:min(120px,14vh);font-size:min(54px,6vh)}.qv.big>p.qq{font-size:clamp(18px,2vw,28px)!important;text-align:center;margin:0 0 2vh}.qhead .qq{flex:1;font-size:clamp(24px,3vw,46px)}.qhead .tmr{width:84px;height:84px;font-size:38px}.qimgwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.qimgwrap img{max-height:100%;max-width:100%;object-fit:contain;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.5)}.qv .tiles{flex:none}.qv .tile{min-height:clamp(56px,9vh,96px);padding:10px 20px;font-size:clamp(20px,2.2vw,34px)}.qv>p.qq{flex:none}</style>');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = new URLSearchParams(location.search);
 const LOCAL = qs.has('local');
@@ -261,7 +261,7 @@ async function host() {
     const list = Q.map((q, j) => `<div class="qi ${j === sel ? 'on' : ''}"><button class="qt" data-act="sel" data-i="${j}">${j + 1}. ${esc(q.q || 'Untitled question')}<small>${TYPES[q.type]}${q.img ? ' · image' : ''}</small></button><div class="qm"><button data-act="up" data-i="${j}" aria-label="Move up" ${j ? '' : 'disabled'}>↑</button><button data-act="down" data-i="${j}" aria-label="Move down" ${j < Q.length - 1 ? '' : 'disabled'}>↓</button></div></div>`).join('');
     shell('JCA Quiz · Questions',
       `<div class="ed"><aside><div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${Q.length} questions</b><button data-act="new">+ New</button></div>${list}</aside><div class="form" id="form">${formHtml()}</div></div>`,
-      `<button data-act="export">Download backup</button><button data-act="import">Load backup</button><button data-act="samples">Add samples</button><span class="sp"></span>${sess ? `<button data-act="resume">Resume room ${esc(sess.code)}</button>` : ''}<button class="pri" data-act="open" data-primary ${Q.length ? '' : 'disabled'}>Open room ▶</button>`);
+      `<button data-act="bulkimg" title="Name files by question number, e.g. 12.jpg or 12 seizan.png">Bulk add images</button><button data-act="export">Download backup</button><button data-act="import">Load backup</button><button data-act="samples">Add samples</button><span class="sp"></span>${sess ? `<button data-act="resume">Resume room ${esc(sess.code)}</button>` : ''}<button class="pri" data-act="open" data-primary ${Q.length ? '' : 'disabled'}>Open room ▶</button>`);
   }
   function formHtml() {
     const q = Q[sel];
@@ -290,8 +290,8 @@ async function host() {
   /* question */
   function rQuestion() {
     const q = Q[qi], n = Object.keys(allAns[qi] || {}).length;
-    shell(`Question ${qi + 1} of ${Q.length}`, `<div class="qv"><div class="qhead"><div class="tmr" id="tmr">${Math.ceil(left)}</div><h2 class="qq">${esc(q.q)}</h2></div>
-      <div class="qimgwrap">${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}</div>
+    shell(`Question ${qi + 1} of ${Q.length}`, `<div class="qv${q.img ? '' : ' big'}"><div class="qhead"><div class="tmr" id="tmr">${Math.ceil(left)}</div><h2 class="qq">${esc(q.q)}</h2></div>
+      ${q.img ? `<div class="qimgwrap"><img src="${esc(q.img)}" alt=""></div>` : ''}
       ${q.type === 'mc' ? `<div class="tiles">${[0, 1, 2, 3].filter(i => q.opts[i]?.trim()).map(i => `<div class="tile" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${esc(q.opts[i])}</div>`).join('')}</div>` : `<p class="qq" style="font-size:28px;color:var(--mut)">${q.type === 'krill' ? 'Type the rarest correct answer you can think of on your phone!' : 'Type your answer on your phone'}</p>`}</div>`,
       `<span style="font-size:22px" id="cnt">${n} / ${Object.keys(players).length} answered</span><span class="sp"></span><button data-act="plus">+10 s</button><button class="pri" data-act="endq" data-primary>End question ▶</button>`);
   }
@@ -378,7 +378,8 @@ async function host() {
   }
 
   /* actions */
-  const pickFile = (accept, fn) => { const f = $('#fileIn'); f.accept = accept; f.value = ''; f.onchange = () => f.files[0] && fn(f.files[0]); f.click(); };
+  const shrink = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .8)); }; im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); });
+  const pickFile = (accept, fn) => { const f = $('#fileIn'); f.multiple = false; f.accept = accept; f.value = ''; f.onchange = () => f.files[0] && fn(f.files[0]); f.click(); };
   function confirm2(b, fn) { if (b.dataset.armed) return fn(); b.dataset.armed = 1; const o = b.textContent; b.textContent = 'Click again to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = o; } }, 2500); }
   function subPlayers() { unPl?.(); unPl = net.on(`rooms/${code}/players`, v => { const before = Object.keys(players).length; players = v || {}; if (phase === 'lobby') { if (Object.keys(players).length > before) Snd.join(); render(); } else if (phase === 'question') updQ(); }); }
   const ACT = {
@@ -389,6 +390,7 @@ async function host() {
     down: i => { if (i >= Q.length - 1) return; [Q[i + 1], Q[i]] = [Q[i], Q[i + 1]]; sel = i + 1; saveQ(); render(); },
     del: (i, b) => confirm2(b, () => { Q.splice(sel, 1); saveQ(); render(); }),
     img: () => pickFile('image/*', f => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); Q[sel].img = c.toDataURL('image/jpeg', .82); saveQ(); render(); }; im.onerror = () => toast("Couldn't read that image"); im.src = r.result; }; r.readAsDataURL(f); }),
+    bulkimg: () => { const f = $('#fileIn'); f.multiple = true; f.accept = 'image/*'; f.value = ''; f.onchange = async () => { let n = 0; const skip = []; for (const file of [...f.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) { const m = file.name.match(/^\s*(\d+)/), i = m ? +m[1] - 1 : -1; if (!Q[i]) { skip.push(file.name); continue; } try { Q[i].img = await shrink(file); n++; } catch { skip.push(file.name); } } f.multiple = false; saveQ(); render(); toast(`Added ${n} image${n === 1 ? '' : 's'}` + (skip.length ? ` · skipped: ${skip.join(', ')}` : '')); }; f.click(); },
     rmimg: () => { Q[sel].img = ''; saveQ(); render(); },
     export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Q)], { type: 'application/json' })); a.download = 'jca-quiz-questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
     import: () => pickFile('.json,application/json', async f => { try { const v = JSON.parse(await f.text()); if (!Array.isArray(v)) throw 0; Q = v.map(q => ({ ...blank(), ...q })); sel = 0; saveQ(); render(); toast('Questions loaded'); } catch { toast("That file isn't a question backup"); } }),
