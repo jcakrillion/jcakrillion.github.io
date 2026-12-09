@@ -1,6 +1,7 @@
 import { FIREBASE_CONFIG } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
+document.head.insertAdjacentHTML('beforeend', '<style id="qv-css">.hs:has(.qv){height:100vh;overflow:hidden}.hs:has(.qv) .hmain{min-height:0;padding:16px clamp(16px,2.5vw,36px);gap:0}.qv{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.qhead{display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.92);color:#16202e;border-radius:8px;padding:14px 20px}.qhead .qq{flex:1;font-size:clamp(24px,3vw,46px)}.qhead .tmr{width:84px;height:84px;font-size:38px}.qimgwrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.qimgwrap img{max-height:100%;max-width:100%;object-fit:contain;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.5)}.qv .tiles{flex:none}.qv .tile{min-height:clamp(56px,9vh,96px);padding:10px 20px;font-size:clamp(20px,2.2vw,34px)}.qv>p.qq{flex:none}</style>');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = new URLSearchParams(location.search);
 const LOCAL = qs.has('local');
