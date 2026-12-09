@@ -289,9 +289,9 @@ async function host() {
   /* question */
   function rQuestion() {
     const q = Q[qi], n = Object.keys(allAns[qi] || {}).length;
-    shell(`Question ${qi + 1} of ${Q.length}`, `<div class="top"><span>${TYPES[q.type]}</span><div class="tmr" id="tmr">${Math.ceil(left)}</div></div>
-      <h2 class="qq">${esc(q.q)}</h2>${q.img ? `<img class="qimg" src="${esc(q.img)}" alt="">` : ''}
-      ${q.type === 'mc' ? `<div class="tiles">${[0, 1, 2, 3].filter(i => q.opts[i]?.trim()).map(i => `<div class="tile" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${esc(q.opts[i])}</div>`).join('')}</div>` : `<p class="qq" style="font-size:28px;color:var(--mut)">${q.type === 'krill' ? 'Type the rarest correct answer you can think of on your phone!' : 'Type your answer on your phone'}</p>`}`,
+    shell(`Question ${qi + 1} of ${Q.length}`, `<div class="qv"><div class="qhead"><div class="tmr" id="tmr">${Math.ceil(left)}</div><h2 class="qq">${esc(q.q)}</h2></div>
+      <div class="qimgwrap">${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}</div>
+      ${q.type === 'mc' ? `<div class="tiles">${[0, 1, 2, 3].filter(i => q.opts[i]?.trim()).map(i => `<div class="tile" style="background:${COLORS[i][0]}"><span>${COLORS[i][1]}</span>${esc(q.opts[i])}</div>`).join('')}</div>` : `<p class="qq" style="font-size:28px;color:var(--mut)">${q.type === 'krill' ? 'Type the rarest correct answer you can think of on your phone!' : 'Type your answer on your phone'}</p>`}</div>`,
       `<span style="font-size:22px" id="cnt">${n} / ${Object.keys(players).length} answered</span><span class="sp"></span><button data-act="plus">+10 s</button><button class="pri" data-act="endq" data-primary>End question ▶</button>`);
   }
   const updQ = () => { const t = $('#tmr'); if (t) { t.textContent = Math.ceil(left); t.classList.toggle('low', left <= 5); } const c = $('#cnt'); if (c) c.textContent = `${Object.keys(allAns[qi] || {}).length} / ${Object.keys(players).length} answered`; };
